@@ -17,7 +17,7 @@ import javax.lang.model.util.ElementScanner14;
 import org.photonvision.targeting.PhotonPipelineResult;
 // Represents one detected target (AprilTag, reflective tape, etc.)
 import org.photonvision.targeting.PhotonTrackedTarget;
-
+import com.ctre.phoenix6.Utils;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.numbers.N1;
@@ -43,7 +43,7 @@ public class VisionIOSystem implements VisionIO{
 
     private final PhotonCamera[] cameras;
     private final PhotonPoseEstimator[] photonEstimators;
-    public static double lastMultitag = -1;
+    public double lastMultitag = -1;
     //all the filteredResults from every camera from every unread reading
     public ArrayList<FilteredCameraResults> filteredResults = new ArrayList<>();
     //an arraylist of all of the unread results from each camera is created 
@@ -51,15 +51,17 @@ public class VisionIOSystem implements VisionIO{
 
     public List<PhotonPipelineResult> unreadResults = new ArrayList<>();
     private EstimateConsumer estConsumer;
-
+    public static VisionIOSystem instance;
 
     //constructor for cameras and pose estimator
     public VisionIOSystem(EstimateConsumer estConsumer){
+    this.estConsumer = estConsumer;
     cameras = new PhotonCamera[] {
-            new PhotonCamera("Camera 1"), 
-            new PhotonCamera("Camera 2"),
-            new PhotonCamera("Camera 3")
+            new PhotonCamera("Left-Camera"), 
+            new PhotonCamera("Right-Camera"),
+            new PhotonCamera("Front-Camera")
     };
+    instance = this;
     //need the real values in constants
     photonEstimators = new PhotonPoseEstimator[] {
             
@@ -68,6 +70,14 @@ public class VisionIOSystem implements VisionIO{
             new PhotonPoseEstimator(Constants.kTagLayout, Constants.shooterCam)
     };
 
+    }
+
+    public static VisionIOSystem getInstance(){
+        return instance;
+    }
+
+    public static void setInstance(VisionIOSystem newInstance){
+        instance = newInstance;
     }
 
     public void periodic(){
@@ -103,7 +113,7 @@ public class VisionIOSystem implements VisionIO{
 
         //returns true if all of the cameras are connected
         public boolean camerasConnected(PhotonCamera[] cameras){
-            for(int i = 0; i < 5; i++){
+            for(int i = 0; i < 3; i++){
                 if(!cameras[i].isConnected()){
                     return false;
                 }
@@ -167,12 +177,25 @@ public class VisionIOSystem implements VisionIO{
     void sendResults(){
         for (int i =0;i < filteredResults.size(); i++){
             Optional<EstimatedRobotPose> currentEst = filteredResults.get(i).visionEst;
-            if(currentEst != null)
+            if(currentEst != null && estConsumer != null)
             {
-                    estConsumer.accept(currentEst.get().estimatedPose.toPose2d(), filteredResults.get(i).getTimeStamp(), filteredResults.get(i).getStandardDev());
+                    estConsumer.accept(currentEst.get().estimatedPose.toPose2d(), Utils.fpgaToCurrentTime(filteredResults.get(i).getTimeStamp()), filteredResults.get(i).getStandardDev());
             }
         }
     }
+
+//     void sendResults() {
+//     for (int i = 0; i < filteredResults.size(); i++) {
+//         Optional<EstimatedRobotPose> currentEst = filteredResults.get(i).visionEst;
+//         if (currentEst != null && currentEst.isPresent() && estConsumer != null) {
+//             estConsumer.accept(
+//                 currentEst.get().estimatedPose.toPose2d(),
+//                 Utils.fpgaToCurrentTime(filteredResults.get(i).getTimeStamp()),
+//                 filteredResults.get(i).getStandardDev()
+//             );
+//         }
+//     }
+// }
     
 @FunctionalInterface
     public static interface EstimateConsumer {

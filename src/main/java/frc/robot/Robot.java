@@ -23,6 +23,7 @@ import frc.robot.Subsystems.Shooter.ShooterSubsystem;
 import frc.robot.Subsystems.Shooter.Flywheel.FlywheelSubsystem;
 import frc.robot.Subsystems.Superstructure.Superstructure;
 import frc.robot.Subsystems.Superstructure.SuperstructureStates;
+import frc.robot.Subsystems.Vision.VisionIOSystem;
 import yams.mechanisms.velocity.FlyWheel;
 
 import org.littletonrobotics.junction.LogFileUtil;
@@ -137,6 +138,7 @@ public Robot() {
   @Override
   public void teleopPeriodic() {
     SwerveSubsystem.getInstance().periodic();
+    VisionIOSystem.getInstance().periodic();
     // SwerveSubsystem.getInstance().periodic();
   }
 
@@ -193,6 +195,6 @@ public Robot() {
   /** This function is called periodically whilst in simulation. */
   @Override
   public void simulationPeriodic() {
-    SwerveSubsystem.getInstance().tunerSwerveDrivetrain.updateSimState(defaultPeriodSecs, 10);
+    // SwerveSubsystem.getInstance().tunerSwerveDrivetrain.updateSimState(defaultPeriodSecs, 10);
   }
 }
